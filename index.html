@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Malla Curricular · Ingeniería en Inteligencia Artificial · UMSS Virtual</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #FFFFFF;
+      color: #1F2937;
+    }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F3F4F6;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+
+    /* Course card transitions and states */
+    .course-card {
+      transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.18s ease, filter 0.18s ease;
+      cursor: pointer;
+      user-select: none;
+    }
+    .course-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px -5px rgba(0, 0, 0, 0.25), 0 4px 8px -2px rgba(0, 0, 0, 0.12);
+      z-index: 20;
+    }
+    .course-card.dimmed {
+      opacity: 0.2;
+      filter: grayscale(35%);
+    }
+    .course-card.is-selected {
+      transform: scale(1.035);
+      box-shadow: 0 0 0 3px #111827, 0 14px 28px -6px rgba(0, 0, 0, 0.35);
+      z-index: 30;
+    }
+    .course-card.is-prereq {
+      box-shadow: 0 0 0 3px #F97316, 0 10px 18px -4px rgba(249, 115, 22, 0.45);
+      z-index: 25;
+      opacity: 1 !important;
+      filter: none !important;
+    }
+    .course-card.is-unlock {
+      box-shadow: 0 0 0 3px #1A73E8, 0 10px 18px -4px rgba(26, 115, 232, 0.45);
+      z-index: 25;
+      opacity: 1 !important;
+      filter: none !important;
+    }
+    .course-card.search-match {
+      box-shadow: 0 0 0 3px #111827, 0 0 0 6px #FACC15;
+      z-index: 28;
+      opacity: 1 !important;
+      filter: none !important;
+    }
+
+    /* SVG arrow layer */
+    #arrows-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+      overflow: visible;
+    }
+    .arrow-path {
+      fill: none;
+      stroke-linecap: round;
+      transition: opacity 0.18s ease, stroke-width 0.18s ease;
+    }
+
+    /* Modal animation */
+    @keyframes modalPop {
+      from {
+        opacity: 0;
+        transform: scale(0.95) translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+    .modal-animate {
+      animation: modalPop 0.18s ease-out forwards;
+    }
+
+    /* Area & Line filter pills */
+    .pill-btn {
+      transition: all 0.15s ease;
+    }
+    .pill-btn:hover {
+      transform: translateY(-1px);
+    }
+    .pill-btn.active {
+      box-shadow: 0 0 0 2px #111827;
+    }
+  </style>
+</head>
+<body class="bg-white min-h-screen flex flex-col">
+
+  <!-- ENCABEZADO ULTRA-COMPACTO Y NO FIJO (relative, desaparece al hacer scroll) -->
+  <header class="relative w-full bg-white border-b border-gray-200 px-3 sm:px-4 py-1.5">
+    <div class="max-w-[1680px] mx-auto flex flex-col gap-1">
+      <!-- Fila 1: Título + Badge + Toggle Flechas + Buscador -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2 min-w-0">
+          <h1 class="text-sm sm:text-base font-extrabold text-gray-900 tracking-tight truncate">
+            Malla Curricular · Ingeniería en Inteligencia Artificial <span class="text-[#1A73E8]">(UMSS Virtual)</span>
+          </h1>
+          <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-900 text-white whitespace-nowrap">
+            8 semestres · 42 módulos · 211 créditos
+          </span>
+          <span class="hidden lg:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
+            v3.2 · Dic 2026
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <!-- Toggle flechas -->
+          <button
+            id="toggle-arrows-btn"
+            onclick="toggleArrowMode()"
+            class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-gray-300 bg-gray-50 hover:bg-gray-100 text-gray-800 flex items-center gap-1.5 transition"
+            title="Alternar visibilidad de flechas de prerrequisitos"
+          >
+            <svg class="w-3.5 h-3.5 text-[#1A73E8]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+            </svg>
+            <span id="toggle-arrows-label">Flechas: Al seleccionar</span>
+          </button>
+
+          <!-- Buscador rápido -->
+          <div class="relative">
+            <input
+              id="search-input"
+              type="text"
+              placeholder="Buscar código o materia..."
+              class="w-40 sm:w-52 pl-7 pr-6 py-1 rounded-full text-[11px] border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#1A73E8] focus:border-transparent"
+            />
+            <svg class="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+            </svg>
+            <button
+              id="clear-search-btn"
+              onclick="clearSearch()"
+              class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 text-xs font-bold"
+              title="Limpiar búsqueda"
+            >&times;</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fila 2: Filtros por Área + Filtros por Línea de Especialización + Leyenda de flechas -->
+      <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-0.5">
+        <!-- Filtros por Área de Formación -->
+        <div id="area-filters" class="flex flex-wrap items-center gap-1"></div>
+
+        <!-- Filtros por Línea de Especialización -->
+        <div class="flex flex-wrap items-center gap-1">
+          <span class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mr-0.5">Líneas:</span>
+          <div id="line-filters" class="flex flex-wrap items-center gap-1"></div>
+          <span class="text-[10px] text-gray-500 italic ml-1 hidden xl:inline">
+            (Sin electivas: todos cursan las mismas materias)
+          </span>
+        </div>
+
+        <!-- Leyenda visual de flechas -->
+        <div class="flex items-center gap-2.5 text-[10px] font-bold whitespace-nowrap">
+          <span class="inline-flex items-center gap-1 text-[#F97316]">
+            <span class="inline-block w-3.5 h-0.5 bg-[#F97316] rounded relative"></span>
+            Prerrequisito
+          </span>
+          <span class="inline-flex items-center gap-1 text-[#1A73E8]">
+            <span class="inline-block w-3.5 h-0.5 bg-[#1A73E8] rounded relative"></span>
+            Desbloquea
+          </span>
+          <button
+            id="reset-selection-btn"
+            onclick="resetAllFilters()"
+            class="hidden px-2 py-0.5 rounded-full bg-gray-200 hover:bg-gray-300 text-gray-800 text-[10px] font-bold"
+          >
+            Restablecer
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL: MALLA CURRICULAR (8 SEMESTRES x 5 BLOQUES + TODO EL SEMESTRE) -->
+  <main class="flex-1 w-full bg-white px-2 sm:px-4 py-3 overflow-x-auto">
+    <div id="malla-wrapper" class="relative max-w-[1680px] min-w-[1060px] mx-auto bg-white">
+      <!-- Capa SVG para flechas Bézier dinámicas -->
+      <svg id="arrows-svg" aria-hidden="true">
+        <defs>
+          <marker id="arrow-prereq" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#F97316" />
+          </marker>
+          <marker id="arrow-unlock" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#1A73E8" />
+          </marker>
+          <marker id="arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#94A3B8" />
+          </marker>
+        </defs>
+        <g id="arrows-group"></g>
+      </svg>
+
+      <!-- Encabezados de columnas -->
+      <div class="grid grid-cols-[128px_repeat(5,minmax(0,1fr))_minmax(155px,1.08fr)] gap-2 mb-2 px-1">
+        <div class="text-[10px] font-extrabold uppercase tracking-wider text-gray-400 flex items-end pb-1">
+          Semestre / Nivel
+        </div>
+        <div class="text-center bg-gray-100 rounded-lg py-1 text-[11px] font-bold text-gray-700">
+          Bloque 1 <span class="font-normal text-gray-500 text-[10px] block sm:inline">sem. 1-4</span>
+        </div>
+        <div class="text-center bg-gray-100 rounded-lg py-1 text-[11px] font-bold text-gray-700">
+          Bloque 2 <span class="font-normal text-gray-500 text-[10px] block sm:inline">sem. 5-8</span>
+        </div>
+        <div class="text-center bg-gray-100 rounded-lg py-1 text-[11px] font-bold text-gray-700">
+          Bloque 3 <span class="font-normal text-gray-500 text-[10px] block sm:inline">sem. 9-12</span>
+        </div>
+        <div class="text-center bg-gray-100 rounded-lg py-1 text-[11px] font-bold text-gray-700">
+          Bloque 4 <span class="font-normal text-gray-500 text-[10px] block sm:inline">sem. 13-16</span>
+        </div>
+        <div class="text-center bg-gray-100 rounded-lg py-1 text-[11px] font-bold text-gray-700">
+          Bloque 5 <span class="font-normal text-gray-500 text-[10px] block sm:inline">sem. 17-20</span>
+        </div>
+        <div class="text-center bg-orange-50 border border-orange-200 rounded-lg py-1 text-[11px] font-extrabold text-[#F57C00]">
+          Todo el semestre <span class="font-medium text-orange-600 text-[10px] block sm:inline">(L)/(G)</span>
+        </div>
+      </div>
+
+      <!-- Filas de los 8 semestres (renderizadas dinámicamente por JS) -->
+      <div id="semesters-container" class="flex flex-col gap-2 relative z-10"></div>
+
+      <!-- Nota compacta al pie -->
+      <div class="mt-3 pt-2 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-gray-500 px-1">
+        <div>
+          <strong class="text-gray-700">Nota:</strong> Haz clic en cualquier materia para ver su contenido mínimo, competencia, carga horaria y enlaces a sus prerrequisitos.
+          <span class="ml-2">(L) = Unidad longitudinal · (G) = Unidad de graduación (10 cr.)</span>
+        </div>
+        <div class="font-semibold text-gray-600">
+          Sin electivas: los 42 módulos son obligatorios para todos los estudiantes · UMSS Virtual · Diciembre 2026
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- MODAL DETALLADO DE LA MATERIA -->
+  <div
+    id="course-modal"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/55 backdrop-blur-[2px]"
+    onclick="handleModalBackdropClick(event)"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-title"
+  >
+    <div class="modal-animate bg-white w-full max-w-2xl max-h-[90vh] rounded-2xl shadow-2xl overflow-hidden flex flex-col border border-gray-200">
+      <!-- Cabecera de color del área -->
+      <div id="modal-header" class="p-4 sm:p-5 text-white relative">
+        <button
+          onclick="closeModal()"
+          class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-black/20 hover:bg-black/35 text-white flex items-center justify-center text-lg font-bold transition"
+          aria-label="Cerrar modal"
+        >&times;</button>
+
+        <div class="flex flex-wrap items-center gap-2 mb-1.5 pr-8">
+          <span id="modal-code" class="px-2.5 py-0.5 rounded-full bg-white/25 text-white text-xs font-extrabold tracking-wide"></span>
+          <span id="modal-area" class="px-2.5 py-0.5 rounded-full bg-black/20 text-white text-[11px] font-semibold"></span>
+          <span id="modal-badge" class="hidden px-2 py-0.5 rounded-full bg-white text-gray-900 text-[10px] font-extrabold"></span>
+        </div>
+
+        <h2 id="modal-title" class="text-lg sm:text-xl font-extrabold leading-snug pr-8"></h2>
+        <p id="modal-meta" class="text-xs text-white/90 mt-1 font-medium"></p>
+      </div>
+
+      <!-- Cuerpo desplazable -->
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4 bg-white">
+        <!-- Carga horaria y créditos -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div class="bg-gray-50 border border-gray-200 rounded-xl p-2.5 text-center">
+            <div class="text-[10px] font-bold uppercase text-gray-500">Síncronas</div>
+            <div id="modal-hsinc" class="text-sm font-extrabold text-gray-900"></div>
+          </div>
+          <div class="bg-gray-50 border border-gray-200 rounded-xl p-2.5 text-center">
+            <div class="text-[10px] font-bold uppercase text-gray-500">Asíncronas</div>
+            <div id="modal-hasinc" class="text-sm font-extrabold text-gray-900"></div>
+          </div>
+          <div class="bg-gray-50 border border-gray-200 rounded-xl p-2.5 text-center">
+            <div class="text-[10px] font-bold uppercase text-gray-500">Trab. Autónomo</div>
+            <div id="modal-haut" class="text-sm font-extrabold text-gray-900"></div>
+          </div>
+          <div class="bg-gray-900 text-white rounded-xl p-2.5 text-center">
+            <div class="text-[10px] font-bold uppercase text-gray-300">Créditos</div>
+            <div id="modal-credits" class="text-sm font-extrabold"></div>
+          </div>
+        </div>
+
+        <!-- Prerrequisitos y materias que desbloquea (clicables) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="bg-orange-50/70 border border-orange-200 rounded-xl p-3">
+            <div class="text-[11px] font-extrabold text-[#F97316] uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-[#F97316]"></span>
+              Prerrequisitos
+            </div>
+            <div id="modal-prereqs" class="flex flex-wrap gap-1.5"></div>
+          </div>
+          <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-3">
+            <div class="text-[11px] font-extrabold text-[#1A73E8] uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-[#1A73E8]"></span>
+              Desbloquea
+            </div>
+            <div id="modal-unlocks" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+
+        <!-- Competencia del módulo -->
+        <div>
+          <h3 class="text-xs font-extrabold text-gray-900 uppercase tracking-wider mb-1">Competencia del módulo</h3>
+          <p id="modal-comp" class="text-sm text-gray-700 leading-relaxed bg-gray-50 p-3 rounded-xl border border-gray-200"></p>
+        </div>
+
+        <!-- Competencias del perfil (C1-C8) -->
+        <div>
+          <h3 class="text-xs font-extrabold text-gray-900 uppercase tracking-wider mb-1.5">Competencias del perfil profesional</h3>
+          <div id="modal-profile-comps" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- Resultados de aprendizaje / Contenidos mínimos -->
+        <div>
+          <h3 class="text-xs font-extrabold text-gray-900 uppercase tracking-wider mb-1.5">Resultados de aprendizaje y contenidos mínimos</h3>
+          <div id="modal-ra" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- Pie del modal -->
+      <div class="px-4 sm:px-5 py-3 bg-gray-50 border-t border-gray-200 flex items-center justify-between gap-2">
+        <span id="modal-note" class="text-[11px] text-gray-500 font-medium"></span>
+        <button
+          onclick="closeModal()"
+          class="px-4 py-1.5 rounded-full bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold transition"
+        >
+          Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ========================================================================
+    // 1. DEFINICIÓN DE ÁREAS DE FORMACIÓN (Colores vivos Google Material)
+    // ========================================================================
+    const AREAS = {
+      mat: { id: 'mat', name: 'Ciencias Básicas y Matemática', short: 'Matemática', color: '#1A73E8' },
+      comp: { id: 'comp', name: 'Computación y Software', short: 'Computación', color: '#0F9D58' },
+      datos: { id: 'datos', name: 'Datos e Infraestructura', short: 'Datos e Infra.', color: '#5E35B1' },
+      ia: { id: 'ia', name: 'Inteligencia Artificial', short: 'Inteligencia Art.', color: '#EA4335' },
+      soc: { id: 'soc', name: 'Sociedad, Ética, Investigación e Innovación', short: 'Sociedad y Ética', color: '#D81B60' },
+      pry: { id: 'pry', name: 'Proyectos y Práctica Profesional', short: 'Proyectos', color: '#F57C00' }
+    };
+
+    // ========================================================================
+    // 2. LÍNEAS DE ESPECIALIZACIÓN (Visibles como referencia; sin electivas)
+    // ========================================================================
+    const SPECIALIZATION_LINES = [
+      {
+        id: 'dev_ia',
+        name: 'Desarrollo de Sistemas de IA',
+        short: 'Sistemas de IA',
+        color: '#EA4335',
+        codes: ['IA-301','IA-401','IA-402','IA-501','IA-502','IA-503','IA-601','IA-602','IA-603','IA-701','IA-703','IA-801']
+      },
+      {
+        id: 'datos_mlops',
+        name: 'Datos e Infraestructura / MLOps',
+        short: 'Datos y MLOps',
+        color: '#5E35B1',
+        codes: ['INF-301','BDD-301','DAT-301','CLD-301','DAT-401','CLD-401','OPS-601','HPC-601','ARQ-801']
+      },
+      {
+        id: 'etica_gob',
+        name: 'Gobernanza, Ética y Seguridad',
+        short: 'Gobernanza y Ética',
+        color: '#D81B60',
+        codes: ['INV-101','ET-501','SEG-701','IHC-701','SEC-801']
+      },
+      {
+        id: 'inv_pry',
+        name: 'Investigación, Innovación y Proyectos',
+        short: 'Inv. y Proyectos',
+        color: '#F57C00',
+        codes: ['PRY-400','PRY-600','INV-701','PRA-701','GES-801','PRY-800']
+      }
+    ];
+
+    // ========================================================================
+    // 3. COMPETENCIAS DEL PERFIL (C1 - C8)
+    // ========================================================================
+    const PROFILE_COMPS = {
+      C1: 'Modela problemas mediante fundamentos matemáticos, estadísticos y computacionales.',
+      C2: 'Gestiona datos en todo su ciclo de vida con calidad, privacidad y soberanía.',
+      C3: 'Desarrolla modelos de aprendizaje automático y profundo con equidad y explicabilidad.',
+      C4: 'Diseña sistemas basados en modelos fundacionales, agentes y recuperación de conocimiento.',
+      C5: 'Despliega sistemas de IA en la nube, en el borde e infraestructura acelerada.',
+      C6: 'Evalúa impacto, riesgos y seguridad de la IA conforme a normativa y diversidad cultural.',
+      C7: 'Gestiona proyectos de investigación, innovación y emprendimiento basados en IA.',
+      C8: 'Se comunica y colabora en equipos interdisciplinarios con aprendizaje autónomo (genérica).'
+    };
+
+    // ========================================================================
+    // 4. LOS 42 MÓDULOS EXACTOS (Versión 3.2, diciembre de 2026)
+    // ========================================================================
+    const COURSES = [
+      // SEMESTRE 1 · Fundamentación
+      { code:'INF-101', name:'Lógica y Fundamentos de Programación', sem:1, block:1, area:'comp', level:'Fundamentación', cr:5, hsinc:48, hasinc:52, haut:75, prereqs:[], comps:['C1','C8'],
+        modComp:'Desarrolla programas estructurados y modulares para resolver problemas algorítmicos del contexto, aplicando buenas prácticas de codificación, pruebas básicas y control de versiones.',
+        ra:[
+          'UA1. Del problema al algoritmo: Pensamiento algorítmico, tipos de datos, control, pseudocódigo y Python.',
+          'UA2. Programas modulares: Funciones, recursividad, colecciones, archivos, errores y entornos virtuales.',
+          'UA3. Calidad y código: Depuración, pruebas unitarias, Git y uso responsable de asistentes de IA.'
+        ]
+      },
+      { code:'MAT-101', name:'Álgebra Lineal Computacional', sem:1, block:2, area:'mat', level:'Fundamentación', cr:5, hsinc:48, hasinc:52, haut:75, prereqs:[], comps:['C1'],
+        modComp:'Aplica el álgebra lineal a la representación y transformación de datos para resolver problemas de cómputo científico y aprendizaje automático.',
+        ra:[
+          'UA1. Representación matricial: Vectores, matrices, sistemas lineales, eliminación gaussiana y descomposición LU.',
+          'UA2. Espacios y transformaciones: Bases, dimensión, normas, ortogonalidad, QR y mínimos cuadrados.',
+          'UA3. Descomposiciones aplicadas: Valores y vectores propios, SVD, tensores y compresión de imágenes.'
+        ]
+      },
+      { code:'MAT-103', name:'Matemática Discreta y Teoría de Grafos', sem:1, block:3, area:'mat', level:'Fundamentación', cr:4.5, hsinc:48, hasinc:52, haut:60, prereqs:[], comps:['C1'],
+        modComp:'Aplica la lógica, las estructuras discretas y la teoría de grafos al razonamiento formal y al modelado de relaciones y redes.',
+        ra:[
+          'UA1. Lógica y demostración: Lógica proposicional y de predicados, inducción, conjuntos y funciones.',
+          'UA2. Conteo y recurrencias: Combinatoria, principio del palomar y resolución de recurrencias.',
+          'UA3. Grafos y redes: Recorridos, árboles, caminos mínimos, centralidad y análisis de redes.'
+        ]
+      },
+      { code:'MAT-102', name:'Cálculo Diferencial e Integral', sem:1, block:4, area:'mat', level:'Fundamentación', cr:5, hsinc:48, hasinc:52, haut:75, prereqs:[], comps:['C1'],
+        modComp:'Resuelve problemas de variación, acumulación y optimización de funciones de una variable mediante cálculo diferencial e integral.',
+        ra:[
+          'UA1. Análisis de funciones: Límites, continuidad, derivadas y regla de la cadena.',
+          'UA2. Optimización y aproximación: Series de Taylor, método de Newton, funciones de pérdida y descenso de gradiente.',
+          'UA3. Integración aplicada: Integral definida/indefinida, integración numérica y densidades de probabilidad.'
+        ]
+      },
+      { code:'INV-101', name:'Inteligencia Artificial, Sociedad y Realidad Nacional', sem:1, block:5, area:'soc', level:'Fundamentación', cr:4.5, hsinc:48, hasinc:52, haut:60, prereqs:[], comps:['C6','C7','C8'],
+        modComp:'Analiza el desarrollo de la IA y sus efectos en la sociedad boliviana para valorar críticamente su uso con compromiso ético e intercultural.',
+        ra:[
+          'UA1. Evolución de la IA: Paradigmas simbólico, conexionista y estadístico; modelos fundacionales y límites.',
+          'UA2. IA y realidad nacional: Matriz productiva, interculturalidad, lenguas originarias y brechas digitales.',
+          'UA3. Uso crítico y responsable: Alfabetización en IA, redacción técnica y principios de la UNESCO.'
+        ]
+      },
+
+      // SEMESTRE 2 · Fundamentación
+      { code:'MAT-201', name:'Cálculo Multivariable y Optimización Numérica', sem:2, block:1, area:'mat', level:'Fundamentación', cr:5, hsinc:48, hasinc:52, haut:75, prereqs:['MAT-101','MAT-102'], comps:['C1','C3'],
+        modComp:'Resuelve problemas de optimización en varias variables para fundamentar el entrenamiento de modelos de aprendizaje automático.',
+        ra:[
+          'UA1. Cálculo en varias variables: Derivadas parciales, gradiente, jacobiano, hessiano e integración múltiple.',
+          'UA2. Regla de la cadena y retropropagación: Grafos de cómputo y diferenciación automática.',
+          'UA3. Optimización numérica: Multiplicadores de Lagrange, optimización convexa, SGD, momento y adaptativos.'
+        ]
+      },
+      { code:'MAT-202', name:'Probabilidad e Inferencia Estadística', sem:2, block:2, area:'mat', level:'Fundamentación', cr:5, hsinc:48, hasinc:52, haut:75, prereqs:['MAT-102'], comps:['C1','C2'],
+        modComp:'Aplica modelos probabilísticos e inferencia estadística al análisis de datos para fundamentar decisiones y cuantificar la incertidumbre.',
+        ra:[
+          'UA1. Modelos probabilísticos: Bayes, variables aleatorias, distribuciones, esperanza, covarianza y TCL.',
+          'UA2. Inferencia estadística: Máxima verosimilitud, intervalos de confianza, pruebas de hipótesis e intro bayesiana.',
+          'UA3. Regresión y experimentación: Regresión lineal múltiple, pruebas A/B y datos públicos de Bolivia.'
+        ]
+      },
+      { code:'INF-201', name:'Estructuras de Datos y Algoritmos', sem:2, block:3, area:'comp', level:'Fundamentación', cr:5, hsinc:48, hasinc:52, haut:75, prereqs:['INF-101','MAT-103'], comps:['C1'],
+        modComp:'Diseña soluciones algorítmicas eficientes con estructuras de datos adecuadas para problemas computacionales de escala creciente.',
+        ra:[
+          'UA1. Eficiencia algorítmica: Complejidad temporal/espacial, notación asintótica, ordenamiento y búsqueda.',
+          'UA2. Estructuras de datos: Listas, pilas, colas, árboles balanceados, montículos, hash y grafos.',
+          'UA3. Paradigmas de diseño: Divide y vencerás, algoritmos voraces y programación dinámica.'
+        ]
+      },
+      { code:'INF-202', name:'Programación Orientada a Objetos e Ingeniería de Software', sem:2, block:4, area:'comp', level:'Fundamentación', cr:5, hsinc:48, hasinc:52, haut:75, prereqs:['INF-101'], comps:['C4','C5','C8'],
+        modComp:'Desarrolla aplicaciones orientadas a objetos con servicios web y pruebas automatizadas, usando métodos ágiles y criterios de calidad.',
+        ra:[
+          'UA1. Diseño orientado a objetos: Principios SOLID, patrones de diseño y modelado UML básico.',
+          'UA2. Proceso ágil: Ingeniería de requisitos, Scrum, Kanban, backlog y nociones de UX.',
+          'UA3. Servicios web y pruebas: APIs REST, pruebas unitarias/integración y CI básica.'
+        ]
+      },
+      { code:'FIS-201', name:'Física para Sistemas Inteligentes', sem:2, block:5, area:'mat', level:'Fundamentación', cr:4.5, hsinc:48, hasinc:52, haut:60, prereqs:['MAT-102'], comps:['C1','C5'],
+        modComp:'Analiza principios de mecánica, electricidad y medición para comprender sensores, dispositivos y sistemas ciberfísicos.',
+        ra:[
+          'UA1. Mecánica y energía: Cinemática, dinámica, trabajo, potencia y consumo energético del cómputo.',
+          'UA2. Electricidad y magnetismo: Ley de Ohm, circuitos CC, magnetismo e inducción.',
+          'UA3. Medición y sensores: Error e incertidumbre, señales analógicas/digitales y microcontrolador con kit personal.'
+        ]
+      },
+
+      // SEMESTRE 3 · Fundamentación
+      { code:'INF-301', name:'Arquitectura de Computadoras, Sistemas Operativos y Redes', sem:3, block:1, area:'comp', level:'Fundamentación', cr:4.5, hsinc:48, hasinc:52, haut:60, prereqs:['INF-201'], comps:['C5'],
+        modComp:'Administra sistemas de cómputo y redes considerando hardware, SO y protocolos para ejecutar cargas de IA de forma eficiente y segura.',
+        ra:[
+          'UA1. Arquitectura del computador: Jerarquía de memoria, caché, programación en C y aceleradores (GPU/TPU).',
+          'UA2. Sistemas operativos: Procesos, hilos, concurrencia, memoria virtual, Linux y scripting shell.',
+          'UA3. Redes: TCP/IP, DNS, HTTP, redes virtuales, cortafuegos y acceso seguro SSH.'
+        ]
+      },
+      { code:'BDD-301', name:'Bases de Datos Relacionales y NoSQL', sem:3, block:2, area:'datos', level:'Fundamentación', cr:5, hsinc:48, hasinc:52, haut:75, prereqs:['INF-201'], comps:['C2'],
+        modComp:'Diseña bases de datos relacionales y no relacionales confiables y eficientes con protección de datos personales.',
+        ra:[
+          'UA1. Modelado de datos: Modelado conceptual, relacional y normalización.',
+          'UA2. SQL y transacciones: SQL avanzado, ACID, concurrencia, índices y optimización.',
+          'UA3. Bases de datos NoSQL: Documentales, clave-valor y de grafos; integración políglota.'
+        ]
+      },
+      { code:'DAT-301', name:'Ingeniería y Análisis Exploratorio de Datos', sem:3, block:3, area:'datos', level:'Fundamentación', cr:5, hsinc:48, hasinc:52, haut:75, prereqs:['MAT-202','INF-202'], comps:['C2','C3'],
+        modComp:'Prepara y analiza conjuntos de datos reales para obtener información útil y variables de calidad para el modelado.',
+        ra:[
+          'UA1. Ciclo de vida de los datos: CRISP-DM, adquisición, procedencia y licencias.',
+          'UA2. Preparación de datos: Limpieza a escala, imputación, anomalías e ingeniería de características.',
+          'UA3. Análisis y narrativa: Análisis exploratorio y visualización honesta para toma de decisiones.'
+        ]
+      },
+      { code:'IA-301', name:'Fundamentos de IA: Búsqueda, Conocimiento y Razonamiento', sem:3, block:4, area:'ia', level:'Fundamentación', cr:5, hsinc:48, hasinc:52, haut:75, prereqs:['INF-201','MAT-103','MAT-202'], comps:['C1','C4'],
+        modComp:'Resuelve problemas de decisión mediante búsqueda, representación del conocimiento y razonamiento bajo incertidumbre.',
+        ra:[
+          'UA1. Agentes y búsqueda: Búsqueda no informada e informada (A*), adversarios, restricciones y metaheurísticas.',
+          'UA2. Conocimiento e inferencia: Lógica, reglas, ontologías, grafos de conocimiento y planificación.',
+          'UA3. Incertidumbre: Redes bayesianas, análisis de decisiones y enfoques neurosimbólicos.'
+        ]
+      },
+      { code:'CLD-301', name:'Computación en la Nube y Contenedores', sem:3, block:5, area:'datos', level:'Fundamentación', cr:4.5, hsinc:48, hasinc:52, haut:60, prereqs:['INF-301','INF-202'], comps:['C5'],
+        modComp:'Implementa aplicaciones en contenedores sobre servicios de nube de forma portable, escalable y con control de costos.',
+        ra:[
+          'UA1. Fundamentos de la nube: IaaS, PaaS, SaaS, IAM mínimo privilegio, alertas e intro a FinOps.',
+          'UA2. Contenedores: Imágenes, redes, volúmenes, registros y seguridad de la cadena de suministro.',
+          'UA3. Orquestación: Microservicios, contenedores orquestados, serverless, autoescalado y observabilidad.'
+        ]
+      },
+
+      // SEMESTRE 4 · Desarrollo profesional · Salida: Técnico Universitario Medio
+      { code:'IA-401', name:'Aprendizaje Automático Supervisado y No Supervisado', sem:4, block:1, area:'ia', level:'Desarrollo profesional', cr:5, hsinc:48, hasinc:52, haut:75, prereqs:['MAT-201','MAT-202','DAT-301'], comps:['C1','C3','C6'],
+        modComp:'Desarrolla modelos de aprendizaje automático a partir de datos reales con validación rigurosa y criterios de equidad.',
+        ra:[
+          'UA1. Supervisado: Sesgo-varianza, regresión, regularización, árboles, SVM y ensambles (bagging/boosting).',
+          'UA2. No supervisado: Agrupamiento, reducción de dimensionalidad (PCA, t-SNE, UMAP) y anomalías.',
+          'UA3. Evaluación y equidad: Validación cruzada, prevención de fugas, SHAP/LIME, API y fichas de modelo.'
+        ]
+      },
+      { code:'IA-402', name:'Desarrollo de Aplicaciones con Modelos de Lenguaje', sem:4, block:2, area:'ia', level:'Desarrollo profesional', cr:5, hsinc:48, hasinc:52, haut:75, prereqs:['INF-202'], comps:['C4','C6'],
+        modComp:'Desarrolla aplicaciones que integran modelos de lenguaje comerciales y abiertos mediante API con control de calidad, costo y privacidad.',
+        ra:[
+          'UA1. Instrucción de LLM: Tokens, ventana de contexto, muestreo, prompts y JSON Schema.',
+          'UA2. Integración: Llamadas a funciones, streaming, APIs abiertas/comerciales y gestión de credenciales.',
+          'UA3. Evaluación y selección: Conjuntos de prueba, costo por token, enrutamiento y autoalojamiento.'
+        ]
+      },
+      { code:'DAT-401', name:'Ingeniería de Datos: Pipelines, Lakehouse y Gobernanza', sem:4, block:3, area:'datos', level:'Desarrollo profesional', cr:5, hsinc:48, hasinc:52, haut:75, prereqs:['BDD-301','CLD-301'], comps:['C2','C5'],
+        modComp:'Construye flujos automatizados de datos por lotes y en tiempo real sobre plataformas gobernadas y protegidas.',
+        ra:[
+          'UA1. Arquitecturas de integración: ETL/ELT, orquestación, almacenes y lagos de datos.',
+          'UA2. Lotes y flujo continuo: Mensajería, streaming, ventanas temporales y calidad en el pipeline.',
+          'UA3. Lakehouse y gobernanza: Formatos abiertos, particionamiento, catálogo, linaje y enmascaramiento.'
+        ]
+      },
+      { code:'CLD-401', name:'Infraestructura como Código, DevSecOps y Seguridad en la Nube', sem:4, block:4, area:'datos', level:'Desarrollo profesional', cr:4.5, hsinc:48, hasinc:52, haut:60, prereqs:['CLD-301'], comps:['C5','C6'],
+        modComp:'Implementa infraestructura declarativa y pipelines seguros de entrega continua que protegen datos, modelos y servicios.',
+        ra:[
+          'UA1. Infraestructura como código: Aprovisionamiento declarativo, módulos reutilizables y redes privadas.',
+          'UA2. DevSecOps: Análisis estático/dependencias, CI/CD con puertas de seguridad y gestión de secretos.',
+          'UA3. Seguridad de IA en la nube: Responsabilidad compartida, modelado de amenazas y respuesta a incidentes.'
+        ]
+      },
+      { code:'PRY-400', name:'Proyecto Integrador I: Aplicación Inteligente', sem:4, block:6, isLongitudinal:true, area:'pry', level:'Desarrollo profesional', cr:5, hsinc:48, hasinc:52, haut:75, prereqs:['INF-202','BDD-301','DAT-301'], comps:['C2','C3','C4','C7','C8'],
+        modComp:'Desarrolla una aplicación inteligente integrando datos, ML y LLM para una necesidad real de una organización (Todo el semestre).',
+        ra:[
+          'UA1. Diagnóstico y requisitos: Necesidad real, requisitos funcionales y de datos, plan ágil.',
+          'UA2. Construcción: Integración de BD, modelo ML clásico y LLM por API en contenedores con CI.',
+          'UA3. Validación y defensa: Pruebas con usuarios, documentación técnica y defensa (Salida Técnico Medio).'
+        ]
+      },
+
+      // SEMESTRE 5 · Desarrollo profesional
+      { code:'IA-501', name:'Deep Learning y Redes Neuronales Profundas', sem:5, block:1, area:'ia', level:'Desarrollo profesional', cr:5, hsinc:48, hasinc:52, haut:75, prereqs:['IA-401'], comps:['C1','C3'],
+        modComp:'Desarrolla redes neuronales profundas con aceleración por GPU para percepción y predicción, con experimentación reproducible.',
+        ra:[
+          'UA1. Redes y retropropagación: MLP, funciones de activación/pérdida e inicialización.',
+          'UA2. Entrenamiento profundo: Normalización, regularización (dropout, aumento) y redes residuales.',
+          'UA3. Experimentación en GPU: Marcos de DL, seguimiento de experimentos y convergencia.'
+        ]
+      },
+      { code:'IA-502', name:'Procesamiento del Lenguaje Natural y Tecnologías del Habla', sem:5, block:2, area:'ia', level:'Desarrollo profesional', cr:5, hsinc:48, hasinc:52, haut:75, prereqs:['IA-501'], comps:['C3','C6'],
+        modComp:'Desarrolla soluciones de PLN y habla para texto y voz en castellano y lenguas originarias con inclusión lingüística.',
+        ra:[
+          'UA1. Representación: Tokenización BPE, embeddings y redes recurrentes.',
+          'UA2. Transformers: Atención, arquitecturas encoder-decoder y modelos preentrenados.',
+          'UA3. Habla y lenguas originarias: ASR, TTS y PLN para quechua, aimara y español andino.'
+        ]
+      },
+      { code:'IA-503', name:'Visión por Computadora y Modelos Visión-Lenguaje', sem:5, block:3, area:'ia', level:'Desarrollo profesional', cr:5, hsinc:48, hasinc:52, haut:75, prereqs:['IA-501'], comps:['C3','C6'],
+        modComp:'Desarrolla sistemas de visión por computadora y comprensión multimodal de imágenes para inspección, monitoreo y análisis.',
+        ra:[
+          'UA1. Clasificación: Imagen digital, CNN, transferencia de aprendizaje y Vision Transformers.',
+          'UA2. Detección y segmentación: Objetos en tiempo real, segmentación semántica/instancias y métricas.',
+          'UA3. Visión y lenguaje: Modelos VLM, OCR y consultas sobre documentos.'
+        ]
+      },
+      { code:'MAT-501', name:'Investigación Operativa y Optimización para la Toma de Decisiones', sem:5, block:4, area:'mat', level:'Desarrollo profesional', cr:4.5, hsinc:48, hasinc:52, haut:60, prereqs:['MAT-201','MAT-202'], comps:['C1','C4'],
+        modComp:'Formula y resuelve modelos de optimización y simulación para apoyar decisiones productivas y públicas con transparencia.',
+        ra:[
+          'UA1. Modelado: Programación lineal, símplex, dualidad, sensibilidad y programación entera.',
+          'UA2. Redes, colas y simulación: Transporte, flujos, teoría de colas y metaheurísticas.',
+          'UA3. Analítica prescriptiva: Integración de predicción y optimización en casos locales.'
+        ]
+      },
+      { code:'ET-501', name:'Ética, Derecho y Gobernanza de la IA', sem:5, block:5, area:'soc', level:'Desarrollo profesional', cr:4.5, hsinc:48, hasinc:52, haut:60, prereqs:['INV-101','IA-401'], comps:['C6'],
+        modComp:'Evalúa dilemas éticos y requisitos legales de sistemas de IA para orientar su uso responsable conforme a derechos y normativa.',
+        ra:[
+          'UA1. Ética aplicada: Principios de IA responsable, sesgo algorítmico, explicabilidad e impacto.',
+          'UA2. Marco jurídico: Protección de datos, PI, EU AI Act, UNESCO y normativa boliviana.',
+          'UA3. Gobernanza organizacional: Evaluación de impacto, NIST AI RMF, ISO/IEC 42001 y documentación.'
+        ]
+      },
+
+      // SEMESTRE 6 · Desarrollo profesional · Salida: Técnico Universitario Superior
+      { code:'IA-601', name:'Recuperación de Información y Arquitecturas RAG', sem:6, block:1, area:'ia', level:'Desarrollo profesional', cr:5, hsinc:48, hasinc:52, haut:75, prereqs:['IA-402','IA-502','BDD-301'], comps:['C2','C4'],
+        modComp:'Diseña sistemas RAG sobre fuentes institucionales para responder con información verificable y control de costos.',
+        ra:[
+          'UA1. Recuperación: Índices invertidos, motores vectoriales (HNSW, IVF, coseno) y embeddings.',
+          'UA2. Arquitecturas RAG: Ingestión, fragmentación semántica, búsqueda híbrida, reranking y grafos.',
+          'UA3. Evaluación RAG: Métricas de fidelidad, relevancia, cobertura, latencia y costo por consulta.'
+        ]
+      },
+      { code:'IA-602', name:'Sistemas Agénticos y Protocolos de Interoperabilidad', sem:6, block:2, area:'ia', level:'Desarrollo profesional', cr:5, hsinc:48, hasinc:52, haut:75, prereqs:['IA-601','IA-301'], comps:['C4','C6'],
+        modComp:'Diseña sistemas de agentes que planifican y usan herramientas de forma segura, con supervisión humana y trazabilidad.',
+        ra:[
+          'UA1. Arquitecturas de agentes: Ciclos razonamiento-acción, descomposición y memoria episódica/semántica.',
+          'UA2. Herramientas e interoperabilidad: Permisos, aislamiento, multiagentes y protocolos abiertos (ej. MCP).',
+          'UA3. Evaluación y control: Trazas, observabilidad, supervisión humana y límites de autonomía.'
+        ]
+      },
+      { code:'IA-603', name:'Aprendizaje por Refuerzo y Toma de Decisiones', sem:6, block:3, area:'ia', level:'Desarrollo profesional', cr:4.5, hsinc:48, hasinc:52, haut:60, prereqs:['IA-501','MAT-501'], comps:['C1','C3'],
+        modComp:'Desarrolla agentes que aprenden por interacción con su entorno para decisión secuencial y control con seguridad.',
+        ra:[
+          'UA1. Decisión secuencial: Procesos de Markov (MDP), funciones de valor, Bellman y prog. dinámica.',
+          'UA2. Métodos RL: Monte Carlo, TD, Q-learning, Deep RL, gradiente de políticas y PPO.',
+          'UA3. Aplicaciones y seguridad: Diseño de recompensas, simulación y nociones de RLHF.'
+        ]
+      },
+      { code:'OPS-601', name:'MLOps y LLMOps: Operación y Evaluación Continua de IA', sem:6, block:4, area:'datos', level:'Desarrollo profesional', cr:5, hsinc:48, hasinc:52, haut:75, prereqs:['IA-501','DAT-401','CLD-401'], comps:['C5','C6'],
+        modComp:'Opera el ciclo de vida de modelos ML y LLM en producción con automatización, evaluación y monitoreo continuos.',
+        ra:[
+          'UA1. Ciclo automatizado: CI/CD/CT, feature stores, tracking y registro de modelos, datos y prompts.',
+          'UA2. Despliegue y evaluación: Canary, A/B, evals de RAG/agentes, LLM-as-a-judge y puertas de despliegue.',
+          'UA3. Monitoreo: Deriva de datos/modelos, observabilidad de trazas y control de costos de inferencia.'
+        ]
+      },
+      { code:'HPC-601', name:'Computación Paralela, Distribuida y Acelerada por GPU', sem:6, block:5, area:'datos', level:'Desarrollo profesional', cr:4.5, hsinc:48, hasinc:52, haut:60, prereqs:['INF-301','IA-501'], comps:['C5'],
+        modComp:'Implementa procesamiento paralelo y distribuido en clústeres y GPU para entrenar modelos con eficiencia de costo y energía.',
+        ra:[
+          'UA1. Sistemas distribuidos: Consistencia, consenso, tolerancia a fallos y MapReduce.',
+          'UA2. Programación de GPU: Arquitectura, hilos/bloques, memoria compartida y kernels (ej. CUDA).',
+          'UA3. Entrenamiento distribuido: Paralelismo de datos/modelos, precisión mixta, perfilado y costos.'
+        ]
+      },
+      { code:'PRY-600', name:'Proyecto Técnico Superior / Proyecto Integrador II', sem:6, block:6, isLongitudinal:true, isGrad:true, area:'pry', level:'Desarrollo profesional', cr:10, hsinc:80, hasinc:50, haut:202.5, prereqs:['PRY-400'], comps:['C3','C4','C5','C6','C7','C8'],
+        modComp:'Despliega en producción un sistema inteligente que evoluciona el PRY-400 con observabilidad, seguridad y ética (Todo el semestre).',
+        ra:[
+          'UA1. Rediseño: Selección de modelos abiertos/comerciales, arquitectura DL, RAG o agentes.',
+          'UA2. Sistema en producción: Nube, evaluación continua, observabilidad, ciberseguridad y pruebas de estrés.',
+          'UA3. Defensa: Ficha del modelo, auditoría ética y tribunal (Salida Técnico Universitario Superior).'
+        ]
+      },
+
+      // SEMESTRE 7 · Integración profesional
+      { code:'INV-701', name:'Seminario de Investigación e Innovación en IA', sem:7, block:1, area:'soc', level:'Integración profesional', cr:4.5, hsinc:48, hasinc:52, haut:60, prereqs:['PRY-600'], comps:['C7','C8'],
+        modComp:'Formula el perfil del trabajo de graduación con rigor metodológico, integridad científica y reproducibilidad.',
+        ra:[
+          'UA1. Estado del arte: Revisión sistemática de literatura y lectura crítica con uso auditado de IA.',
+          'UA2. Diseño: Preguntas, hipótesis, líneas base, métricas, reproducibilidad y propiedad intelectual.',
+          'UA3. Perfil: Modalidades de graduación, redacción científica y defensa del perfil.'
+        ]
+      },
+      { code:'IA-701', name:'Modelos Fundacionales: Entrenamiento, Ajuste Fino y Razonamiento', sem:7, block:2, area:'ia', level:'Integración profesional', cr:5, hsinc:48, hasinc:52, haut:75, prereqs:['IA-502','IA-603','HPC-601'], comps:['C3','C4','C5'],
+        modComp:'Adapta modelos fundacionales abiertos mediante ajuste fino, alineación y destilación para dominios estratégicos del país.',
+        ra:[
+          'UA1. Arquitectura y preentrenamiento: Transformer profundo, leyes de escalado, MoE y difusión.',
+          'UA2. Ajuste fino y alineación: Datos de instrucción, LoRA/QLoRA, RLHF/DPO y destilación.',
+          'UA3. Evaluación y razonamiento: Contaminación de benchmarks, test-time compute y lenguas originarias.'
+        ]
+      },
+      { code:'IA-703', name:'IA Generativa Multimodal', sem:7, block:3, area:'ia', level:'Integración profesional', cr:4.5, hsinc:48, hasinc:52, haut:60, prereqs:['IA-503'], comps:['C3','C4','C6'],
+        modComp:'Desarrolla soluciones generativas que combinan texto, imagen, audio y video con criterios de calidad y autoría.',
+        ra:[
+          'UA1. Modelos generativos: VAE, GAN, difusión y generación de imagen, audio y video.',
+          'UA2. Comprensión multimodal: Modelos visión-lenguaje-audio, extracción de documentos y video.',
+          'UA3. Procedencia: Marcas de agua, políticas de uso, mitigación de ultrafalsos y derechos de autor.'
+        ]
+      },
+      { code:'SEG-701', name:'IA Confiable: Seguridad, Alineación y Auditoría', sem:7, block:4, area:'soc', level:'Integración profesional', cr:4.5, hsinc:48, hasinc:52, haut:60, prereqs:['ET-501','IA-602','OPS-601'], comps:['C6'],
+        modComp:'Audita sistemas de IA en producción para identificar y mitigar riesgos de seguridad, sesgo y daño conforme a normativa.',
+        ra:[
+          'UA1. Alineación y equidad: Alineación de valores, interpretabilidad mecanicista y mitigación de sesgos.',
+          'UA2. Seguridad y red teaming: OWASP Top 10 para LLM, inyección de prompts y pruebas adversarias.',
+          'UA3. Auditoría: Marcos de riesgo, cumplimiento normativo, informe de auditoría y plan de mitigación.'
+        ]
+      },
+      { code:'IHC-701', name:'Interacción Humano-IA y Diseño de Productos', sem:7, block:5, area:'soc', level:'Integración profesional', cr:4.5, hsinc:48, hasinc:52, haut:60, prereqs:['IA-402','ET-501'], comps:['C4','C7','C8'],
+        modComp:'Diseña productos y servicios basados en IA centrados en las personas: útiles, comprensibles, accesibles e inclusivos.',
+        ra:[
+          'UA1. Investigación con usuarios: Ciencia cognitiva, entrevistas, observación y mapas de experiencia.',
+          'UA2. Interacción con IA: Confianza calibrada, explicaciones, control humano y accesibilidad.',
+          'UA3. Validación: Prototipado rápido, pruebas de usabilidad, métricas de adopción y MVP.'
+        ]
+      },
+      { code:'PRA-701', name:'Práctica Profesional Supervisada', sem:7, block:6, isLongitudinal:true, area:'pry', level:'Integración profesional', cr:5, hsinc:48, hasinc:52, haut:75, prereqs:['PRY-600'], comps:['C2','C3','C4','C5','C6','C8'],
+        modComp:'Resuelve un problema real de datos o IA en una organización en condiciones auténticas de trabajo (Todo el semestre).',
+        ra:[
+          'UA1. Inserción: Plan de trabajo acordado con empresa, laboratorio I+D+i o institución pública.',
+          'UA2. Desempeño supervisado: Solución real, bitácora y coordinación con tutor académico/institucional.',
+          'UA3. Informe y valoración: Informe técnico, evaluación de desempeño y confidencialidad.'
+        ]
+      },
+
+      // SEMESTRE 8 · Integración profesional · Licenciatura
+      { code:'ARQ-801', name:'Diseño de Sistemas de IA a Gran Escala e Inferencia Eficiente', sem:8, block:1, area:'datos', level:'Integración profesional', cr:4.5, hsinc:48, hasinc:52, haut:60, prereqs:['OPS-601','HPC-601','IA-701'], comps:['C5'],
+        modComp:'Diseña arquitecturas de IA de gran escala con inferencia eficiente, baja latencia y costo sostenible (FinOps).',
+        ra:[
+          'UA1. Arquitectura a escala: Microservicios, eventos, planificación de capacidad y recuperación ante desastres.',
+          'UA2. Inferencia eficiente: Cuantización (FP8/INT4), serving distribuido MoE, caché y batching.',
+          'UA3. Decisiones de infra: FinOps para IA, comparativa on-premise vs nube vs APIs y pruebas de estrés.'
+        ]
+      },
+      { code:'IA-801', name:'IA en el Borde, Sistemas Embebidos y Sensores', sem:8, block:2, area:'ia', level:'Integración profesional', cr:4.5, hsinc:48, hasinc:52, haut:60, prereqs:['FIS-201','INF-301','IA-503'], comps:['C3','C5'],
+        modComp:'Implementa modelos de IA en dispositivos con recursos limitados para inferencia local y sin conexión en contextos rurales/industriales.',
+        ra:[
+          'UA1. Embebidos e IoT: Sensores, actuadores, ADC, microcontroladores, control e IoT.',
+          'UA2. Modelos para el borde: Compresión, poda, formato ONNX y runtimes ligeros.',
+          'UA3. Despliegue offline: Sincronización borde-nube, telemetría y prototipos para zonas rurales.'
+        ]
+      },
+      { code:'SEC-801', name:'IA Aplicada a Sectores Estratégicos de Bolivia', sem:8, block:3, area:'soc', level:'Integración profesional', cr:4.5, hsinc:48, hasinc:52, haut:60, prereqs:['PRY-600','IA-701'], comps:['C4','C6','C7'],
+        modComp:'Diseña soluciones de IA para sectores estratégicos del país con análisis de impacto social, económico, ambiental y cultural.',
+        ra:[
+          'UA1. Análisis sectorial: Agroindustria, salud, finanzas, gestión pública, energía, minería y lenguas.',
+          'UA2. Diseño sectorial: Casos de referencia y plataformas (salud, documentos, observación terrestre).',
+          'UA3. Impacto y sostenibilidad: Indicadores costo-beneficio, bioética y pertinencia cultural.'
+        ]
+      },
+      { code:'GES-801', name:'Gestión de Proyectos, Emprendimiento y Liderazgo en IA', sem:8, block:4, area:'soc', level:'Integración profesional', cr:4.5, hsinc:48, hasinc:52, haut:60, prereqs:['PRY-600'], comps:['C7','C8'],
+        modComp:'Gestiona proyectos y emprendimientos de IA con viabilidad técnica, económica y liderazgo ético.',
+        ra:[
+          'UA1. Gestión de proyectos: Ciclo de vida IA, estimación, riesgos técnicos/datos y ROI.',
+          'UA2. Emprendimiento: Modelos de negocio, validación con clientes, financiamiento y derecho informático.',
+          'UA3. Liderazgo: Gestión del cambio, gobernanza corporativa de IA y comunicación ejecutiva.'
+        ]
+      },
+      { code:'PRY-800', name:'Modalidad de Graduación', sem:8, block:6, isLongitudinal:true, isGrad:true, area:'pry', level:'Integración profesional', cr:10, hsinc:80, hasinc:50, haut:202.5, prereqs:['INV-701','PRA-701'], comps:['C1','C2','C3','C4','C5','C6','C7','C8'],
+        modComp:'Desarrolla y defiende el trabajo de graduación (Proyecto de Grado, Tesis o Trabajo Dirigido) con rigor técnico y ético.',
+        ra:[
+          'UA1. Desarrollo: Ejecución de la solución/investigación según perfil aprobado con tutoría.',
+          'UA2. Validación: Pruebas experimentales o con usuarios, métricas y reproducibilidad.',
+          'UA3. Defensa pública: Documento final, defensa ante tribunal (Licenciatura en Ingeniería en IA).'
+        ]
+      }
+    ];
+
+    // Metadatos de los 8 semestres y salidas intermedias
+    const SEMESTERS_META = [
+      { num: 1, level: 'Fundamentación', cr: 24, exit: null },
+      { num: 2, level: 'Fundamentación', cr: 24.5, exit: null },
+      { num: 3, level: 'Fundamentación', cr: 24, exit: null },
+      { num: 4, level: 'Desarrollo prof.', cr: 24.5, exit: 'Técnico Universitario Medio (20 u., 97 cr.)' },
+      { num: 5, level: 'Desarrollo prof.', cr: 24, exit: null },
+      { num: 6, level: 'Desarrollo prof.', cr: 34, exit: 'Técnico Universitario Superior (31 u., 155 cr.)' },
+      { num: 7, level: 'Integración prof.', cr: 28, exit: null },
+      { num: 8, level: 'Integración prof.', cr: 28, exit: 'Licenciatura en Ingeniería en IA (42 u., 211 cr.)' }
+    ];
+
+    // ========================================================================
+    // 5. ESTADO DE LA APLICACIÓN E ÍNDICES
+    // ========================================================================
+    const courseMap = {};
+    const unlocksMap = {};
+    COURSES.forEach(c => {
+      courseMap[c.code] = c;
+      unlocksMap[c.code] = [];
+    });
+    COURSES.forEach(c => {
+      c.prereqs.forEach(p => {
+        if (unlocksMap[p]) unlocksMap[p].push(c.code);
+      });
+    });
+
+    const state = {
+      arrowMode: 'hover', // 'hover' | 'all'
+      selectedCode: null,
+      hoveredCode: null,
+      activeArea: 'all',
+      activeLine: null,
+      searchQuery: ''
+    };
+
+    // ========================================================================
+    // 6. RENDERIZADO DE FILTROS
+    // ========================================================================
+    function renderFilters() {
+      const areaContainer = document.getElementById('area-filters');
+      const allBtn = `
+        <button onclick="setAreaFilter('all')"
+          class="pill-btn px-2 py-0.5 rounded-full text-[10px] font-bold border border-gray-800 ${state.activeArea === 'all' ? 'bg-gray-900 text-white active' : 'bg-white text-gray-800 hover:bg-gray-100'}">
+          Todas (42)
+        </button>
+      `;
+      const areaBtns = Object.values(AREAS).map(a => {
+        const isActive = state.activeArea === a.id;
+        return `
+          <button onclick="setAreaFilter('${a.id}')"
+            class="pill-btn px-2 py-0.5 rounded-full text-[10px] font-bold text-white ${isActive ? 'active' : 'opacity-90 hover:opacity-100'}"
+            style="background-color: ${a.color};"
+            title="${a.name}">
+            ${a.short}
+          </button>
+        `;
+      }).join('');
+      areaContainer.innerHTML = allBtn + areaBtns;
+
+      const lineContainer = document.getElementById('line-filters');
+      lineContainer.innerHTML = SPECIALIZATION_LINES.map(l => {
+        const isActive = state.activeLine === l.id;
+        return `
+          <button onclick="setLineFilter('${l.id}')"
+            class="pill-btn px-2 py-0.5 rounded-full text-[10px] font-bold border ${isActive ? 'text-white active' : 'bg-white hover:bg-gray-50'}"
+            style="border-color: ${l.color}; ${isActive ? `background-color: ${l.color};` : `color: ${l.color};`}"
+            title="Línea de especialización: ${l.name} (sin electivas)">
+            ${l.short}
+          </button>
+        `;
+      }).join('');
+
+      const resetBtn = document.getElementById('reset-selection-btn');
+      const hasFilter = state.activeArea !== 'all' || state.activeLine !== null || state.selectedCode !== null || state.searchQuery !== '';
+      resetBtn.classList.toggle('hidden', !hasFilter);
+    }
+
+    // ========================================================================
+    // 7. RENDERIZADO DE LOS 8 SEMESTRES Y TARJETAS DE COLORES VIVOS
+    // ========================================================================
+    function renderGrid() {
+      const container = document.getElementById('semesters-container');
+      container.innerHTML = SEMESTERS_META.map(meta => {
+        const semCourses = COURSES.filter(c => c.sem === meta.num);
+        const levelColor =
+          meta.num <= 3 ? 'bg-blue-50 text-[#1A73E8] border-blue-200' :
+          meta.num <= 6 ? 'bg-red-50 text-[#EA4335] border-red-200' :
+          'bg-purple-50 text-[#5E35B1] border-purple-200';
+
+        // 5 bloques secuenciales
+        let blockCells = '';
+        for (let b = 1; b <= 5; b++) {
+          const course = semCourses.find(c => c.block === b);
+          if (course) {
+            blockCells += renderCourseCard(course);
+          } else {
+            // Bloque de cierre/defensa para semestres 4 y 8
+            if ((meta.num === 4 || meta.num === 8) && b === 5) {
+              blockCells += `
+                <div class="rounded-xl border-2 border-dashed border-orange-300 bg-orange-50/40 p-2 flex flex-col items-center justify-center text-center min-h-[78px]">
+                  <span class="text-[10px] font-extrabold text-[#F57C00] uppercase">Semanas 17-20</span>
+                  <span class="text-[11px] font-semibold text-gray-600 leading-tight mt-0.5">Cierre y defensa del proyecto</span>
+                </div>
+              `;
+            } else {
+              blockCells += `<div class="rounded-xl border border-dashed border-gray-200 bg-gray-50/30 min-h-[78px]"></div>`;
+            }
+          }
+        }
+
+        // Columna derecha "Todo el semestre" (longitudinales)
+        const longCourse = semCourses.find(c => c.block === 6);
+        const longCell = longCourse
+          ? renderCourseCard(longCourse)
+          : `<div class="rounded-xl border border-dashed border-gray-200 bg-gray-50/20 flex items-center justify-center text-[10px] text-gray-300 min-h-[78px]">—</div>`;
+
+        // Línea divisoria de salida intermedia
+        const exitBanner = meta.exit ? `
+          <div class="flex items-center gap-2 mt-1 mb-0.5 px-1">
+            <div class="h-0.5 flex-1 ${meta.num === 8 ? 'bg-gray-900' : 'bg-gray-400'} rounded-full"></div>
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${meta.num === 8 ? 'bg-gray-900 text-white' : 'bg-amber-100 text-amber-900 border border-amber-300'} whitespace-nowrap shadow-sm">
+              ★ ${meta.num === 8 ? 'Titulación:' : 'Salida:'} ${meta.exit}
+            </span>
+            <div class="h-0.5 flex-1 ${meta.num === 8 ? 'bg-gray-900' : 'bg-gray-400'} rounded-full"></div>
+          </div>
+        ` : '';
+
+        return `
+          <div>
+            <div class="grid grid-cols-[128px_repeat(5,minmax(0,1fr))_minmax(155px,1.08fr)] gap-2 items-stretch">
+              <!-- Etiqueta del semestre -->
+              <div class="rounded-xl border p-2 flex flex-col justify-center ${levelColor}">
+                <div class="flex items-baseline justify-between">
+                  <span class="text-base font-black leading-none">${meta.num}.º</span>
+                  <span class="text-[10px] font-bold opacity-85">${meta.cr} cr.</span>
+                </div>
+                <div class="text-[10px] font-bold uppercase tracking-tight mt-1 opacity-90 leading-tight">${meta.level}</div>
+              </div>
+              ${blockCells}
+              ${longCell}
+            </div>
+            ${exitBanner}
+          </div>
+        `;
+      }).join('');
+
+      updateHighlights();
+      // Esperar al layout para dibujar flechas SVG con exactitud
+      requestAnimationFrame(() => drawArrows());
+    }
+
+    function renderCourseCard(course) {
+      const area = AREAS[course.area];
+      const badge = course.isGrad
+        ? '<span class="px-1 py-0.2 rounded bg-gray-900 text-white text-[9px] font-extrabold">(G)</span>'
+        : course.isLongitudinal
+          ? '<span class="px-1 py-0.2 rounded bg-white text-gray-900 text-[9px] font-extrabold">(L)</span>'
+          : '';
+
+      return `
+        <div
+          id="card-${course.code}"
+          data-code="${course.code}"
+          data-area="${course.area}"
+          class="course-card rounded-xl p-2.5 text-white flex flex-col justify-between min-h-[80px] shadow-sm relative overflow-hidden"
+          style="background-color: ${area.color};"
+          onclick="openModal('${course.code}')"
+          onmouseenter="handleCardEnter('${course.code}')"
+          onmouseleave="handleCardLeave()"
+          title="${course.code}: ${course.name} (${course.cr} cr.) — Haz clic para ver detalles"
+        >
+          <div class="flex items-center justify-between gap-1 mb-1">
+            <span class="text-[11px] font-extrabold tracking-wide bg-black/20 px-1.5 py-0.5 rounded-md leading-none">
+              ${course.code}
+            </span>
+            <div class="flex items-center gap-1">
+              ${badge}
+              <span class="text-[10px] font-bold opacity-95">${course.cr} cr.</span>
+            </div>
+          </div>
+          <div class="text-[11.5px] font-bold leading-snug line-clamp-3">
+            ${course.name}
+          </div>
+        </div>
+      `;
+    }
+
+    // ========================================================================
+    // 8. RESALTADO DE TARJETAS Y FLECHAS SVG BÉZIER DINÁMICAS
+    // ========================================================================
+    function getActiveFocusCode() {
+      return state.hoveredCode || state.selectedCode;
+    }
+
+    function updateHighlights() {
+      const focusCode = getActiveFocusCode();
+      const query = state.searchQuery.trim().toLowerCase();
+      const activeLineObj = state.activeLine ? SPECIALIZATION_LINES.find(l => l.id === state.activeLine) : null;
+
+      COURSES.forEach(course => {
+        const el = document.getElementById(`card-${course.code}`);
+        if (!el) return;
+
+        el.classList.remove('dimmed', 'is-selected', 'is-prereq', 'is-unlock', 'search-match');
+
+        // Búsqueda rápida
+        if (query) {
+          const match = course.code.toLowerCase().includes(query) || course.name.toLowerCase().includes(query);
+          if (match) {
+            el.classList.add('search-match');
+          } else {
+            el.classList.add('dimmed');
+          }
+          return;
+        }
+
+        // Si hay un módulo enfocado (hover o seleccionado)
+        if (focusCode) {
+          const focusCourse = courseMap[focusCode];
+          if (course.code === focusCode) {
+            el.classList.add('is-selected');
+          } else if (focusCourse.prereqs.includes(course.code)) {
+            el.classList.add('is-prereq');
+          } else if (unlocksMap[focusCode].includes(course.code)) {
+            el.classList.add('is-unlock');
+          } else {
+            el.classList.add('dimmed');
+          }
+          return;
+        }
+
+        // Filtro por línea de especialización
+        if (activeLineObj) {
+          if (!activeLineObj.codes.includes(course.code)) {
+            el.classList.add('dimmed');
+          }
+          return;
+        }
+
+        // Filtro por área
+        if (state.activeArea !== 'all' && course.area !== state.activeArea) {
+          el.classList.add('dimmed');
+        }
+      });
+
+      drawArrows();
+    }
+
+    function drawArrows() {
+      const svg = document.getElementById('arrows-svg');
+      const group = document.getElementById('arrows-group');
+      const wrapper = document.getElementById('malla-wrapper');
+      if (!svg || !group || !wrapper) return;
+
+      const wrapperRect = wrapper.getBoundingClientRect();
+      svg.setAttribute('viewBox', `0 0 ${wrapperRect.width} ${wrapperRect.height}`);
+      group.innerHTML = '';
+
+      const focusCode = getActiveFocusCode();
+      const showAll = state.arrowMode === 'all';
+
+      // No dibujar nada si no está en modo "todas" y no hay foco
+      if (!showAll && !focusCode) return;
+
+      const pathsToDraw = [];
+
+      COURSES.forEach(targetCourse => {
+        targetCourse.prereqs.forEach(sourceCode => {
+          const isPrereqOfFocus = focusCode && targetCourse.code === focusCode;
+          const isUnlockOfFocus = focusCode && sourceCode === focusCode;
+
+          if (!showAll && !isPrereqOfFocus && !isUnlockOfFocus) return;
+
+          const sourceEl = document.getElementById(`card-${sourceCode}`);
+          const targetEl = document.getElementById(`card-${targetCourse.code}`);
+          if (!sourceEl || !targetEl) return;
+
+          const sRect = sourceEl.getBoundingClientRect();
+          const tRect = targetEl.getBoundingClientRect();
+
+          // Puntos de conexión (de abajo hacia arriba o lateral si es mismo semestre)
+          const sameRow = Math.abs(sRect.top - tRect.top) < 20;
+          let x1, y1, x2, y2, cx1, cy1, cx2, cy2;
+
+          if (sameRow) {
+            // Conexión horizontal dentro del mismo semestre
+            const leftToRight = sRect.left < tRect.left;
+            x1 = (leftToRight ? sRect.right : sRect.left) - wrapperRect.left;
+            y1 = sRect.top + sRect.height / 2 - wrapperRect.top;
+            x2 = (leftToRight ? tRect.left : tRect.right) - wrapperRect.left;
+            y2 = tRect.top + tRect.height / 2 - wrapperRect.top;
+            const midX = (x1 + x2) / 2;
+            cx1 = midX;
+            cy1 = y1 - 24;
+            cx2 = midX;
+            cy2 = y2 - 24;
+          } else {
+            // Conexión vertical entre semestres
+            x1 = sRect.left + sRect.width / 2 - wrapperRect.left;
+            y1 = sRect.bottom - wrapperRect.top;
+            x2 = tRect.left + tRect.width / 2 - wrapperRect.left;
+            y2 = tRect.top - wrapperRect.top;
+            const distY = Math.abs(y2 - y1);
+            const curveOffset = Math.min(Math.max(distY * 0.45, 32), 110);
+            cx1 = x1;
+            cy1 = y1 + curveOffset;
+            cx2 = x2;
+            cy2 = y2 - curveOffset;
+          }
+
+          let stroke = '#94A3B8';
+          let strokeWidth = 1.3;
+          let opacity = focusCode ? 0.08 : 0.28;
+          let marker = 'url(#arrow-muted)';
+          let priority = 0;
+
+          if (isPrereqOfFocus) {
+            stroke = '#F97316';
+            strokeWidth = 3;
+            opacity = 0.96;
+            marker = 'url(#arrow-prereq)';
+            priority = 2;
+          } else if (isUnlockOfFocus) {
+            stroke = '#1A73E8';
+            strokeWidth = 3;
+            opacity = 0.96;
+            marker = 'url(#arrow-unlock)';
+            priority = 1;
+          }
+
+          pathsToDraw.push({
+            d: `M ${x1} ${y1} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${x2} ${y2}`,
+            stroke,
+            strokeWidth,
+            opacity,
+            marker,
+            priority
+          });
+        });
+      });
+
+      // Ordenar para que las flechas resaltadas queden siempre arriba
+      pathsToDraw.sort((a, b) => a.priority - b.priority);
+
+      const frag = document.createDocumentFragment();
+      pathsToDraw.forEach(p => {
+        const pathEl = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        pathEl.setAttribute('d', p.d);
+        pathEl.setAttribute('class', 'arrow-path');
+        pathEl.setAttribute('stroke', p.stroke);
+        pathEl.setAttribute('stroke-width', p.strokeWidth);
+        pathEl.setAttribute('stroke-opacity', p.opacity);
+        pathEl.setAttribute('marker-end', p.marker);
+        frag.appendChild(pathEl);
+      });
+      group.appendChild(frag);
+    }
+
+    // ========================================================================
+    // 9. INTERACCIONES Y FILTROS
+    // ========================================================================
+    function handleCardEnter(code) {
+      state.hoveredCode = code;
+      updateHighlights();
+    }
+
+    function handleCardLeave() {
+      state.hoveredCode = null;
+      updateHighlights();
+    }
+
+    function toggleArrowMode() {
+      state.arrowMode = state.arrowMode === 'hover' ? 'all' : 'hover';
+      document.getElementById('toggle-arrows-label').textContent =
+        state.arrowMode === 'all' ? 'Flechas: Mostrar todas' : 'Flechas: Al seleccionar';
+      drawArrows();
+    }
+
+    function setAreaFilter(areaId) {
+      state.activeArea = areaId;
+      state.activeLine = null;
+      state.selectedCode = null;
+      renderFilters();
+      updateHighlights();
+    }
+
+    function setLineFilter(lineId) {
+      state.activeLine = state.activeLine === lineId ? null : lineId;
+      state.activeArea = 'all';
+      state.selectedCode = null;
+      renderFilters();
+      updateHighlights();
+    }
+
+    function resetAllFilters() {
+      state.activeArea = 'all';
+      state.activeLine = null;
+      state.selectedCode = null;
+      state.hoveredCode = null;
+      state.searchQuery = '';
+      document.getElementById('search-input').value = '';
+      document.getElementById('clear-search-btn').classList.add('hidden');
+      renderFilters();
+      updateHighlights();
+    }
+
+    function clearSearch() {
+      state.searchQuery = '';
+      document.getElementById('search-input').value = '';
+      document.getElementById('clear-search-btn').classList.add('hidden');
+      renderFilters();
+      updateHighlights();
+    }
+
+    // ========================================================================
+    // 10. MODAL DETALLADO DEL MÓDULO
+    // ========================================================================
+    function openModal(code) {
+      const course = courseMap[code];
+      if (!course) return;
+      state.selectedCode = code;
+      updateHighlights();
+      renderFilters();
+
+      const area = AREAS[course.area];
+      document.getElementById('modal-header').style.backgroundColor = area.color;
+      document.getElementById('modal-code').textContent = course.code;
+      document.getElementById('modal-area').textContent = area.name;
+
+      const badgeEl = document.getElementById('modal-badge');
+      if (course.isGrad) {
+        badgeEl.textContent = 'Unidad de Graduación (G)';
+        badgeEl.classList.remove('hidden');
+      } else if (course.isLongitudinal) {
+        badgeEl.textContent = 'Unidad Longitudinal (L)';
+        badgeEl.classList.remove('hidden');
+      } else {
+        badgeEl.classList.add('hidden');
+      }
+
+      document.getElementById('modal-title').textContent = course.name;
+      document.getElementById('modal-meta').textContent =
+        `Semestre ${course.sem}.º · Nivel: ${course.level} · ${course.isLongitudinal ? 'Todo el semestre (20 semanas)' : `Bloque ${course.block} (4 semanas)`}`;
+
+      document.getElementById('modal-hsinc').textContent = `${course.hsinc} h acad.`;
+      document.getElementById('modal-hasinc').textContent = `${course.hasinc} h acad.`;
+      document.getElementById('modal-haut').textContent = `${course.haut} h reloj`;
+      document.getElementById('modal-credits').textContent = `${course.cr} cr.`;
+
+      document.getElementById('modal-comp').textContent = course.modComp;
+
+      // Botones clicables de prerrequisitos
+      const prereqsEl = document.getElementById('modal-prereqs');
+      if (course.prereqs.length === 0) {
+        prereqsEl.innerHTML = `<span class="text-xs text-gray-500 italic">No aplica (módulo inicial)</span>`;
+      } else {
+        prereqsEl.innerHTML = course.prereqs.map(pCode => {
+          const p = courseMap[pCode];
+          const pColor = p ? AREAS[p.area].color : '#6B7280';
+          return `
+            <button onclick="openModal('${pCode}')"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-white shadow-sm hover:opacity-90 transition flex items-center gap-1"
+              style="background-color: ${pColor};"
+              title="${p ? p.name : pCode}">
+              <span>${pCode}</span>
+              <span class="opacity-85 font-medium hidden sm:inline">· ${p ? p.name.slice(0, 22) + (p.name.length > 22 ? '…' : '') : ''}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      // Botones clicables de materias que desbloquea
+      const unlocks = unlocksMap[code] || [];
+      const unlocksEl = document.getElementById('modal-unlocks');
+      if (unlocks.length === 0) {
+        unlocksEl.innerHTML = `<span class="text-xs text-gray-500 italic">Módulo de cierre / culminación</span>`;
+      } else {
+        unlocksEl.innerHTML = unlocks.map(uCode => {
+          const u = courseMap[uCode];
+          const uColor = u ? AREAS[u.area].color : '#6B7280';
+          return `
+            <button onclick="openModal('${uCode}')"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-white shadow-sm hover:opacity-90 transition flex items-center gap-1"
+              style="background-color: ${uColor};"
+              title="${u ? u.name : uCode}">
+              <span>${uCode}</span>
+              <span class="opacity-85 font-medium hidden sm:inline">· ${u ? u.name.slice(0, 22) + (u.name.length > 22 ? '…' : '') : ''}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      // Competencias del perfil (C1-C8)
+      document.getElementById('modal-profile-comps').innerHTML = course.comps.map(cId => `
+        <div class="px-2.5 py-1 rounded-lg bg-gray-100 border border-gray-200 text-xs text-gray-800" title="${PROFILE_COMPS[cId] || ''}">
+          <span class="font-extrabold text-[#1A73E8]">${cId}:</span>
+          <span class="text-[11px] text-gray-600">${PROFILE_COMPS[cId] || ''}</span>
+        </div>
+      `).join('');
+
+      // Resultados de aprendizaje / contenidos mínimos
+      document.getElementById('modal-ra').innerHTML = course.ra.map((item, idx) => `
+        <div class="flex items-start gap-2.5 p-2.5 rounded-xl bg-gray-50 border border-gray-200">
+          <span class="shrink-0 w-6 h-6 rounded-full text-[11px] font-extrabold text-white flex items-center justify-center mt-0.5"
+            style="background-color: ${area.color};">
+            ${idx + 1}
+          </span>
+          <p class="text-xs sm:text-[13px] text-gray-700 leading-relaxed">${item}</p>
+        </div>
+      `).join('');
+
+      document.getElementById('modal-note').textContent =
+        code === 'PRA-701' ? 'Nota: Requiere aprobar PRY-600 y módulos del 1.º al 6.º semestre.' :
+        code === 'PRY-800' ? 'Nota: Requiere aprobar INV-701, PRA-701 y módulos del 1.º al 7.º semestre.' :
+        'Ingeniería en Inteligencia Artificial · UMSS Virtual · v3.2';
+
+      document.getElementById('course-modal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal() {
+      document.getElementById('course-modal').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    function handleModalBackdropClick(e) {
+      if (e.target.id === 'course-modal') closeModal();
+    }
+
+    // Cerrar modal con tecla ESC
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        closeModal();
+        state.selectedCode = null;
+        renderFilters();
+        updateHighlights();
+      }
+    });
+
+    // Evento de búsqueda en tiempo real
+    document.getElementById('search-input').addEventListener('input', e => {
+      state.searchQuery = e.target.value;
+      document.getElementById('clear-search-btn').classList.toggle('hidden', !state.searchQuery);
+      renderFilters();
+      updateHighlights();
+    });
+
+    // Redibujar flechas al cambiar tamaño de ventana
+    window.addEventListener('resize', () => {
+      requestAnimationFrame(() => drawArrows());
+    });
+
+    // Inicialización al cargar la página
+    window.addEventListener('load', () => {
+      renderFilters();
+      renderGrid();
+    });
+  </script>
+</body>
+</html>
